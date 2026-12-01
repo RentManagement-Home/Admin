@@ -331,9 +331,11 @@
         collection,
         deleteDoc,
         doc,
+        enableNetwork,
         getDoc,
         getDocs,
         getFirestore,
+        initializeFirestore,
         onSnapshot,
         query,
         serverTimestamp,
@@ -342,7 +344,7 @@
         where,
       } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
-      // Replace with your Firebase project values from firebase-applet-config.json
+      // Replace these placeholders with your values from firebase-applet-config.json
       const firebaseConfig = {
         apiKey: 'YOUR_API_KEY',
         authDomain: 'YOUR_AUTH_DOMAIN',
@@ -350,11 +352,20 @@
         storageBucket: 'YOUR_STORAGE_BUCKET',
         messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
         appId: 'YOUR_APP_ID',
-        firestoreDatabaseId: '(default)',
+        firestoreDatabaseId: 'ai-studio-d1727e39-f236-44d7-a659-43d76635e278',
       };
 
       const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      let db;
+      try {
+        db = initializeFirestore(
+          app,
+          { experimentalAutoDetectLongPolling: true },
+          firebaseConfig.firestoreDatabaseId,
+        );
+      } catch {
+        db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      }
 
       const ADMINS_COLLECTION = 'admins';
       const FIXED_ADMIN_ROLE = 'admin';
@@ -413,6 +424,26 @@
 
       function syncSubmitButton() {
         submitBtn.disabled = isSubmitting || isUsernameTaken;
+      }
+
+      function isOfflineError(error) {
+        const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+        return msg.includes('client is offline') || msg.includes('unavailable');
+      }
+
+      async function runWithOfflineRetry(operation) {
+        try {
+          return await operation();
+        } catch (err) {
+          if (!isOfflineError(err)) throw err;
+          try {
+            await enableNetwork(db);
+          } catch {
+            // Ignore if already online.
+          }
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          return await operation();
+        }
       }
 
       togglePasswordBtn.addEventListener('click', () => {
@@ -486,7 +517,9 @@
 
       async function checkUsernameExists(username) {
         const usernameLower = username.trim().toLowerCase();
-        const directSnap = await getDoc(doc(db, ADMINS_COLLECTION, usernameLower));
+        const directSnap = await runWithOfflineRetry(() =>
+          getDoc(doc(db, ADMINS_COLLECTION, usernameLower)),
+        );
         if (directSnap.exists()) return true;
 
         const dupQuery = query(
@@ -494,7 +527,7 @@
           where('role', '==', FIXED_ADMIN_ROLE),
           where('usernameLower', '==', usernameLower),
         );
-        const dupSnap = await getDocs(dupQuery);
+        const dupSnap = await runWithOfflineRetry(() => getDocs(dupQuery));
         return !dupSnap.empty;
       }
 
@@ -540,7 +573,11 @@
           isUsernameTaken = false;
           setUsernameAvailable('');
           syncSubmitButton();
-          errorDetail.textContent = err instanceof Error ? err.message : 'Unable to check username.';
+          errorDetail.textContent = isOfflineError(err)
+            ? 'Unable to reach Firestore right now. Check your Firebase config and connection.'
+            : err instanceof Error
+              ? err.message
+              : 'Unable to check username.';
           errorBanner.classList.remove('hidden');
         }
       }
@@ -671,7 +708,11 @@
           successDetail.textContent = `Account ${username} has been registered with the admin role.`;
           successBanner.classList.remove('hidden');
         } catch (err) {
-          errorDetail.textContent = err instanceof Error ? err.message : 'Unable to create admin account.';
+          errorDetail.textContent = isOfflineError(err)
+            ? 'Unable to reach Firestore right now. Check your Firebase config and connection.'
+            : err instanceof Error
+              ? err.message
+              : 'Unable to create admin account.';
           errorBanner.classList.remove('hidden');
         } finally {
           isSubmitting = false;
