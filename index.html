@@ -4,17 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Registry</title>
-    <meta name="description" content="Register and manage administrator accounts in Firebase Firestore with username-based credentials." />
-    <meta property="og:title" content="Admin Registry" />
-    <meta property="og:description" content="Register and manage administrator accounts in Firebase Firestore with username-based credentials." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="description"
+      content="Register and manage administrator accounts in Firebase Firestore with username-based credentials."
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-slate-900 selection:text-white font-sans">
     <div class="min-h-screen flex flex-col">
@@ -195,7 +207,7 @@
                     aria-label="Show password"
                     class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 transition-colors cursor-pointer"
                   >
-                    <svg id="eye-icon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                       <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
                       <circle cx="12" cy="12" r="3"></circle>
                     </svg>
@@ -314,21 +326,45 @@
     </div>
 
     <script type="module">
-      import '/src/index.css';
+      import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
       import {
-        checkUsernameExists,
-        createAdminAccount,
-        deleteAdminAccount,
-        DuplicateUsernameError,
-        subscribeToAdmins,
-      } from '/src/services/adminService.ts';
-      import {
-        USERNAME_MAX_LENGTH,
-        USERNAME_MIN_LENGTH,
-        USERNAME_PATTERN,
-        validateAdminForm,
-      } from '/src/utils/adminValidation.ts';
-      import { formatReadableFirestoreError } from '/src/utils/firestoreErrors.ts';
+        collection,
+        deleteDoc,
+        doc,
+        getDoc,
+        getDocs,
+        getFirestore,
+        onSnapshot,
+        query,
+        serverTimestamp,
+        setDoc,
+        Timestamp,
+        where,
+      } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+
+      // Replace with your Firebase project values from firebase-applet-config.json
+      const firebaseConfig = {
+        apiKey: 'YOUR_API_KEY',
+        authDomain: 'YOUR_AUTH_DOMAIN',
+        projectId: 'YOUR_PROJECT_ID',
+        storageBucket: 'YOUR_STORAGE_BUCKET',
+        messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+        appId: 'YOUR_APP_ID',
+        firestoreDatabaseId: '(default)',
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+      const ADMINS_COLLECTION = 'admins';
+      const FIXED_ADMIN_ROLE = 'admin';
+      const NAME_MIN_LENGTH = 2;
+      const NAME_MAX_LENGTH = 80;
+      const USERNAME_MIN_LENGTH = 3;
+      const USERNAME_MAX_LENGTH = 32;
+      const PASSWORD_MIN_LENGTH = 6;
+      const PASSWORD_MAX_LENGTH = 128;
+      const USERNAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
 
       const form = document.getElementById('admin-form');
       const nameInput = document.getElementById('admin-name');
@@ -347,11 +383,33 @@
       const errorBanner = document.getElementById('error-banner');
       const errorDetail = document.getElementById('error-detail');
 
+      const tabCreate = document.getElementById('tab-create');
+      const tabAccounts = document.getElementById('tab-accounts');
+      const tabAccountsCount = document.getElementById('tab-accounts-count');
+      const registerPanel = document.getElementById('register');
+      const directoryPanel = document.getElementById('directory');
+      const directoryCount = document.getElementById('directory-count');
+      const directoryLoading = document.getElementById('directory-loading');
+      const directoryError = document.getElementById('directory-error');
+      const directoryErrorDetail = document.getElementById('directory-error-detail');
+      const directoryRetryBtn = document.getElementById('directory-retry-btn');
+      const directoryEmpty = document.getElementById('directory-empty');
+      const directoryTableWrap = document.getElementById('directory-table-wrap');
+      const directoryNotice = document.getElementById('directory-notice');
+      const directoryDeleteError = document.getElementById('directory-delete-error');
+      const adminsTbody = document.getElementById('admins-tbody');
+      const headerLinks = document.querySelectorAll('header a[href="#register"]');
+
       let usernameCheckTimer = null;
       let usernameCheckSeq = 0;
       let isSubmitting = false;
       let isUsernameTaken = false;
       let lastCheckedUsernameLower = '';
+      let recentlyCreatedId = null;
+      let confirmingDeleteId = null;
+      let deletingId = null;
+      let currentAdmins = [];
+      let unsubscribeAdmins = null;
 
       function syncSubmitButton() {
         submitBtn.disabled = isSubmitting || isUsernameTaken;
@@ -400,6 +458,46 @@
         errorBanner.classList.add('hidden');
       }
 
+      function clearDirectoryNotices() {
+        directoryNotice.classList.add('hidden');
+        directoryNotice.textContent = '';
+        directoryDeleteError.classList.add('hidden');
+        directoryDeleteError.textContent = '';
+      }
+
+      async function hashPassword(password) {
+        const encoder = new TextEncoder();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const keyMaterial = await crypto.subtle.importKey(
+          'raw',
+          encoder.encode(password),
+          { name: 'PBKDF2' },
+          false,
+          ['deriveBits'],
+        );
+        const derivedBits = await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+          keyMaterial,
+          256,
+        );
+        const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        return `pbkdf2$${toHex(salt)}$${toHex(new Uint8Array(derivedBits))}`;
+      }
+
+      async function checkUsernameExists(username) {
+        const usernameLower = username.trim().toLowerCase();
+        const directSnap = await getDoc(doc(db, ADMINS_COLLECTION, usernameLower));
+        if (directSnap.exists()) return true;
+
+        const dupQuery = query(
+          collection(db, ADMINS_COLLECTION),
+          where('role', '==', FIXED_ADMIN_ROLE),
+          where('usernameLower', '==', usernameLower),
+        );
+        const dupSnap = await getDocs(dupQuery);
+        return !dupSnap.empty;
+      }
+
       async function verifyUsernameUniqueness(rawValue) {
         const trimmed = rawValue.trim();
         const normalized = trimmed.toLowerCase();
@@ -442,7 +540,7 @@
           isUsernameTaken = false;
           setUsernameAvailable('');
           syncSubmitButton();
-          errorDetail.textContent = formatReadableFirestoreError(err);
+          errorDetail.textContent = err instanceof Error ? err.message : 'Unable to check username.';
           errorBanner.classList.remove('hidden');
         }
       }
@@ -491,30 +589,75 @@
           usernameCheckTimer = null;
         }
 
-        const validation = validateAdminForm({
-          name: nameInput.value,
-          username: usernameInput.value,
-          password: passwordInput.value,
-        });
+        const name = nameInput.value.trim();
+        const username = usernameInput.value.trim();
+        const password = passwordInput.value;
 
-        setFieldError(nameInput, nameError, validation.errors.name || '');
+        let valid = true;
         setUsernameAvailable('');
-        setFieldError(usernameInput, usernameError, validation.errors.username || '', usernameHint);
-        setFieldError(passwordInput, passwordError, validation.errors.password || '');
 
-        if (!validation.valid || !validation.sanitized) {
-          return;
+        if (!name) {
+          setFieldError(nameInput, nameError, 'Name is required.');
+          valid = false;
+        } else if (name.length < NAME_MIN_LENGTH || name.length > NAME_MAX_LENGTH) {
+          setFieldError(nameInput, nameError, `Name must be ${NAME_MIN_LENGTH}–${NAME_MAX_LENGTH} characters.`);
+          valid = false;
+        } else {
+          setFieldError(nameInput, nameError, '');
         }
+
+        if (!username) {
+          setFieldError(usernameInput, usernameError, 'Username is required.', usernameHint);
+          valid = false;
+        } else if (username.length < USERNAME_MIN_LENGTH || username.length > USERNAME_MAX_LENGTH) {
+          setFieldError(usernameInput, usernameError, `Username must be ${USERNAME_MIN_LENGTH}–${USERNAME_MAX_LENGTH} characters.`, usernameHint);
+          valid = false;
+        } else if (!USERNAME_PATTERN.test(username)) {
+          setFieldError(usernameInput, usernameError, 'Use only letters, numbers, underscores, or hyphens.', usernameHint);
+          valid = false;
+        } else {
+          setFieldError(usernameInput, usernameError, '', usernameHint);
+        }
+
+        if (!password) {
+          setFieldError(passwordInput, passwordError, 'Password is required.');
+          valid = false;
+        } else if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+          setFieldError(passwordInput, passwordError, `Password must be ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters.`);
+          valid = false;
+        } else {
+          setFieldError(passwordInput, passwordError, '');
+        }
+
+        if (!valid) return;
 
         isSubmitting = true;
         syncSubmitButton();
         submitBtn.textContent = 'Creating Admin...';
 
         try {
-          const created = await createAdminAccount({
-            name: nameInput.value,
-            username: usernameInput.value,
-            password: passwordInput.value,
+          const usernameLower = username.toLowerCase();
+          const exists = await checkUsernameExists(username);
+          if (exists) {
+            isUsernameTaken = true;
+            lastCheckedUsernameLower = usernameLower;
+            setFieldError(
+              usernameInput,
+              usernameError,
+              `Username "${username}" already exists. Choose a different username.`,
+              usernameHint,
+            );
+            return;
+          }
+
+          const hashedPassword = await hashPassword(password);
+          await setDoc(doc(db, ADMINS_COLLECTION, usernameLower), {
+            name,
+            username,
+            usernameLower,
+            password: hashedPassword,
+            role: FIXED_ADMIN_ROLE,
+            createdAt: serverTimestamp(),
           });
 
           form.reset();
@@ -522,58 +665,20 @@
           togglePasswordBtn.setAttribute('aria-label', 'Show password');
           isUsernameTaken = false;
           lastCheckedUsernameLower = '';
-          recentlyCreatedId = created.id;
+          recentlyCreatedId = usernameLower;
           setUsernameAvailable('');
           setFieldError(usernameInput, usernameError, '', usernameHint);
-          successDetail.textContent = `Account ${created.username} has been registered with the admin role.`;
+          successDetail.textContent = `Account ${username} has been registered with the admin role.`;
           successBanner.classList.remove('hidden');
         } catch (err) {
-          if (err instanceof DuplicateUsernameError) {
-            isUsernameTaken = true;
-            lastCheckedUsernameLower = validation.sanitized.usernameLower;
-            setUsernameAvailable('');
-            setFieldError(usernameInput, usernameError, err.message, usernameHint);
-          } else {
-            errorDetail.textContent = formatReadableFirestoreError(err);
-            errorBanner.classList.remove('hidden');
-          }
+          errorDetail.textContent = err instanceof Error ? err.message : 'Unable to create admin account.';
+          errorBanner.classList.remove('hidden');
         } finally {
           isSubmitting = false;
           submitBtn.textContent = 'Create Admin';
           syncSubmitButton();
         }
       });
-
-      // Two-box view switching (Create Account / Created Accounts)
-      const tabCreate = document.getElementById('tab-create');
-      const tabAccounts = document.getElementById('tab-accounts');
-      const tabAccountsCount = document.getElementById('tab-accounts-count');
-      const registerPanel = document.getElementById('register');
-      const directoryPanel = document.getElementById('directory');
-      const directoryCount = document.getElementById('directory-count');
-      const directoryLoading = document.getElementById('directory-loading');
-      const directoryError = document.getElementById('directory-error');
-      const directoryErrorDetail = document.getElementById('directory-error-detail');
-      const directoryRetryBtn = document.getElementById('directory-retry-btn');
-      const directoryEmpty = document.getElementById('directory-empty');
-      const directoryTableWrap = document.getElementById('directory-table-wrap');
-      const directoryNotice = document.getElementById('directory-notice');
-      const directoryDeleteError = document.getElementById('directory-delete-error');
-      const adminsTbody = document.getElementById('admins-tbody');
-      const headerLinks = document.querySelectorAll('header a[href="#register"]');
-
-      let recentlyCreatedId = null;
-      let confirmingDeleteId = null;
-      let deletingId = null;
-      let currentAdmins = [];
-      let unsubscribeAdmins = null;
-
-      function clearDirectoryNotices() {
-        directoryNotice.classList.add('hidden');
-        directoryNotice.textContent = '';
-        directoryDeleteError.classList.add('hidden');
-        directoryDeleteError.textContent = '';
-      }
 
       function setActiveTab(tab) {
         const isCreate = tab === 'create';
@@ -638,7 +743,7 @@
         renderAdmins(currentAdmins);
 
         try {
-          await deleteAdminAccount(admin.id);
+          await deleteDoc(doc(db, ADMINS_COLLECTION, admin.id));
           confirmingDeleteId = null;
           deletingId = null;
           if (lastCheckedUsernameLower === admin.id) {
@@ -652,7 +757,7 @@
         } catch (err) {
           deletingId = null;
           confirmingDeleteId = null;
-          directoryDeleteError.textContent = formatReadableFirestoreError(err);
+          directoryDeleteError.textContent = err instanceof Error ? err.message : 'Unable to delete account.';
           directoryDeleteError.classList.remove('hidden');
           renderAdmins(currentAdmins);
         }
@@ -763,15 +868,36 @@
         directoryEmpty.classList.add('hidden');
         directoryTableWrap.classList.add('hidden');
 
-        unsubscribeAdmins = subscribeToAdmins(
-          (records) => {
+        const adminsQuery = query(
+          collection(db, ADMINS_COLLECTION),
+          where('role', '==', FIXED_ADMIN_ROLE),
+        );
+
+        unsubscribeAdmins = onSnapshot(
+          adminsQuery,
+          (snapshot) => {
+            const records = snapshot.docs
+              .map((docSnap) => {
+                const data = docSnap.data();
+                const createdAtMs =
+                  data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now();
+                return {
+                  id: docSnap.id,
+                  name: typeof data.name === 'string' ? data.name : '',
+                  username: typeof data.username === 'string' ? data.username : docSnap.id,
+                  role: FIXED_ADMIN_ROLE,
+                  createdAtMs,
+                };
+              })
+              .sort((a, b) => b.createdAtMs - a.createdAtMs || a.username.localeCompare(b.username));
+
             renderAdmins(records);
           },
           (err) => {
             directoryLoading.classList.add('hidden');
             directoryEmpty.classList.add('hidden');
             directoryTableWrap.classList.add('hidden');
-            directoryErrorDetail.textContent = formatReadableFirestoreError(err);
+            directoryErrorDetail.textContent = err instanceof Error ? err.message : 'Could not load accounts.';
             directoryError.classList.remove('hidden');
           },
         );
