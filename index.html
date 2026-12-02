@@ -3,15 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin Registry</title>
-    <meta
-      name="description"
-      content="Register and manage administrator accounts in Firebase Firestore with username-based credentials."
-    />
+    <title>KirayaHub Admin Registry</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -20,932 +16,952 @@
         theme: {
           extend: {
             fontFamily: {
-              sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+              display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+              sans: ['"DM Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
               mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
             },
           },
         },
       };
     </script>
+    <style>
+      html {
+        font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+        scroll-behavior: smooth;
+      }
+      h1, h2, h3 {
+        font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+        text-wrap: balance;
+      }
+      @keyframes backdropFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes modalPopIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.95); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .animate-backdrop-in {
+        animation: backdropFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .animate-modal-in {
+        animation: modalPopIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .animate-backdrop-in, .animate-modal-in { animation: none; }
+      }
+    </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-slate-900 selection:text-white font-sans">
-    <div class="min-h-screen flex flex-col">
-      <header class="border-b border-slate-200/80 bg-white">
-        <div class="mx-auto flex h-16 w-full max-w-4xl items-center justify-between gap-8 px-6">
-          <a
-            href="#register"
-            class="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
-          >
-            Admin Registry
+  <body class="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 antialiased">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
+        <a
+          href="#register-admin"
+          class="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+        >
+          KirayaHub
+        </a>
+        <nav aria-label="Primary" class="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a href="#register-admin" class="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            Register Admin
           </a>
-          <nav aria-label="Primary" class="flex items-center gap-6 text-sm font-medium text-slate-600">
-            <a
-              href="#register"
-              class="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Register
-            </a>
-          </nav>
-        </div>
-      </header>
+          <a href="#admin-directory" class="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            Created Admins
+          </a>
+        </nav>
+        <button
+          id="sync-btn"
+          type="button"
+          class="inline-flex items-center gap-2 h-10 sm:h-9 px-3.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <svg id="sync-icon" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Sync List</span>
+        </button>
+      </div>
+    </header>
 
-      <main class="mx-auto w-full max-w-4xl flex-1 px-6 py-7 sm:py-9">
-        <div class="mb-6 space-y-4">
-          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-            Admin Account Management
+    <!-- Main Workspace -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div class="flex flex-wrap items-center gap-2">
+          <span>Firebase Project</span>
+          <span aria-hidden="true">&middot;</span>
+          <span class="font-mono text-slate-700">kirayahub-3ad7c</span>
+        </div>
+        <span id="connection-status">Connecting to Cloud Firestore...</span>
+      </div>
+
+      <!-- Registration Form Card -->
+      <section
+        id="register-admin"
+        aria-labelledby="register-admin-heading"
+        class="bg-white border border-slate-200 rounded-xl p-5 sm:p-8"
+      >
+        <div class="mb-6">
+          <h1 id="register-admin-heading" class="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900">
+            Register Admin Account
           </h1>
-
-          <div
-            role="tablist"
-            aria-label="Admin account views"
-            class="grid grid-cols-1 gap-3 sm:grid-cols-2"
-          >
-            <button
-              id="tab-create"
-              type="button"
-              role="tab"
-              aria-selected="true"
-              aria-controls="register"
-              class="group flex items-center justify-between gap-4 rounded-xl border border-slate-900 bg-slate-900 px-5 py-4 text-left text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 cursor-pointer"
-            >
-              <div>
-                <span class="block text-sm font-semibold whitespace-nowrap">Create Account</span>
-                <span data-tab-sub="create" class="mt-0.5 block text-xs text-slate-300">
-                  Register a new unique administrator
-                </span>
-              </div>
-              <svg class="h-5 w-5 shrink-0 opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <line x1="19" y1="8" x2="19" y2="14"></line>
-                <line x1="22" y1="11" x2="16" y2="11"></line>
-              </svg>
-            </button>
-
-            <button
-              id="tab-accounts"
-              type="button"
-              role="tab"
-              aria-selected="false"
-              aria-controls="directory"
-              class="group flex items-center justify-between gap-4 rounded-xl border border-slate-200/90 bg-white px-5 py-4 text-left text-slate-900 hover:border-slate-300 hover:bg-slate-50/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 cursor-pointer"
-            >
-              <div>
-                <span class="block text-sm font-semibold whitespace-nowrap">Created Accounts</span>
-                <span data-tab-sub="accounts" class="mt-0.5 block text-xs text-slate-500">
-                  View all registered administrators
-                </span>
-              </div>
-              <span
-                id="tab-accounts-count"
-                data-testid="tab-accounts-count"
-                class="font-mono text-lg font-semibold tabular-nums text-slate-700 shrink-0"
-              >
-                —
-              </span>
-            </button>
-          </div>
+          <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
+            Enter administrator details below. New accounts are verified for unique usernames in Firestore and saved automatically with the <span class="font-mono text-slate-800">admin</span> role.
+          </p>
         </div>
 
-        <section
-          id="register"
-          aria-labelledby="register-heading"
-          class="rounded-xl bg-white border border-slate-200/90 p-5 sm:p-6"
+        <!-- Success Banner -->
+        <div
+          id="success-banner"
+          role="status"
+          aria-live="polite"
+          class="hidden mb-6 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
         >
-          <div class="mb-5">
-            <h2 id="register-heading" class="text-base font-semibold tracking-tight text-slate-900">
-              Create Administrator Account
-            </h2>
-          </div>
+          <svg class="h-4 w-4 mt-0.5 shrink-0 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span id="success-banner-text" class="font-medium"></span>
+        </div>
 
-          <div
-            id="success-banner"
-            role="status"
-            aria-live="polite"
-            class="hidden mb-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900"
-          >
-            <svg class="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="m9 12 2 2 4-4"></path>
-            </svg>
-            <div>
-              <p class="font-semibold text-emerald-900">Admin Created Successfully</p>
-              <p id="success-detail" class="mt-0.5 text-emerald-800"></p>
-            </div>
-          </div>
-
-          <div
-            id="error-banner"
-            role="alert"
-            class="hidden mb-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50/70 px-4 py-3 text-sm text-red-900"
-          >
-            <svg class="h-4 w-4 text-red-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            <p id="error-detail"></p>
-          </div>
-
-          <form id="admin-form" novalidate class="space-y-5">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div>
-                <label for="admin-name" class="block text-sm font-medium text-slate-800 mb-1.5">
-                  Name
-                </label>
-                <input
-                  id="admin-name"
-                  name="name"
-                  type="text"
-                  autocomplete="name"
-                  maxlength="80"
-                  placeholder="Elena Vance"
-                  class="block w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus-visible:outline-none focus-visible:border-slate-900 focus-visible:ring-2 focus-visible:ring-slate-900/15 focus-visible:ring-offset-1 transition-colors"
-                />
-                <p id="admin-name-error" role="alert" class="hidden mt-1.5 text-xs text-red-600"></p>
-              </div>
-
-              <div>
-                <label for="admin-username" class="block text-sm font-medium text-slate-800 mb-1.5">
-                  Username
-                </label>
-                <input
-                  id="admin-username"
-                  name="username"
-                  type="text"
-                  autocomplete="username"
-                  autocapitalize="none"
-                  spellcheck="false"
-                  maxlength="32"
-                  placeholder="elena_vance"
-                  class="block w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 hover:border-slate-400 focus-visible:outline-none focus-visible:border-slate-900 focus-visible:ring-2 focus-visible:ring-slate-900/15 focus-visible:ring-offset-1 transition-colors"
-                />
-                <p id="admin-username-hint" class="mt-1.5 text-xs text-slate-500">
-                  Letters, numbers, _ or - (3–32 chars). Must be unique.
-                </p>
-                <p id="admin-username-status" aria-live="polite" class="hidden mt-1.5 text-xs font-medium text-emerald-700"></p>
-                <p id="admin-username-error" role="alert" class="hidden mt-1.5 text-xs text-red-600"></p>
-              </div>
-
-              <div>
-                <label for="admin-password" class="block text-sm font-medium text-slate-800 mb-1.5">
-                  Password
-                </label>
-                <div class="relative">
-                  <input
-                    id="admin-password"
-                    name="password"
-                    type="password"
-                    autocomplete="new-password"
-                    maxlength="128"
-                    placeholder="Minimum 6 characters"
-                    class="block w-full h-11 rounded-lg border border-slate-300 bg-white pl-3.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus-visible:outline-none focus-visible:border-slate-900 focus-visible:ring-2 focus-visible:ring-slate-900/15 focus-visible:ring-offset-1 transition-colors"
-                  />
-                  <button
-                    id="toggle-password"
-                    type="button"
-                    aria-label="Show password"
-                    class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 transition-colors cursor-pointer"
-                  >
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
-                      <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                  </button>
-                </div>
-                <p id="admin-password-error" role="alert" class="hidden mt-1.5 text-xs text-red-600"></p>
-              </div>
-            </div>
-
-            <div class="pt-4 flex items-center justify-end border-t border-slate-100">
-              <button
-                id="submit-btn"
-                type="submit"
-                class="inline-flex items-center justify-center gap-2 h-11 w-full sm:w-auto rounded-lg bg-slate-900 px-6 text-sm font-medium text-white hover:bg-slate-800 active:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Create Admin
-              </button>
-            </div>
-          </form>
-        </section>
-
-        <section
-          id="directory"
-          role="tabpanel"
-          aria-labelledby="tab-accounts"
-          class="hidden rounded-xl bg-white border border-slate-200/90 overflow-hidden"
+        <!-- Error Banner -->
+        <div
+          id="error-banner"
+          role="alert"
+          aria-live="assertive"
+          class="hidden mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
         >
-          <div class="flex items-baseline justify-between gap-4 px-5 py-4 sm:px-6 border-b border-slate-200/80">
-            <h2 class="text-base font-semibold tracking-tight text-slate-900">
-              Created Accounts
-            </h2>
-            <span
-              id="directory-count"
-              data-testid="admin-count"
-              class="text-xs font-medium text-slate-500 tabular-nums whitespace-nowrap shrink-0"
-            ></span>
+          <svg class="h-4 w-4 mt-0.5 shrink-0 text-red-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span id="error-banner-text" class="font-medium"></span>
+        </div>
+
+        <form id="admin-form" novalidate class="space-y-5">
+          <!-- Name -->
+          <div>
+            <label for="admin-name" class="block text-sm font-medium text-slate-800 mb-1.5">Name</label>
+            <input
+              id="admin-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              placeholder="e.g. Aarav Sharma"
+              class="w-full h-11 rounded-lg border border-slate-300 px-3.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 bg-white transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
+            />
+            <p id="admin-name-error" role="alert" class="hidden mt-1.5 text-xs font-medium text-red-700"></p>
           </div>
 
-          <div
-            id="directory-loading"
-            aria-label="Loading administrator accounts"
-            class="divide-y divide-slate-100 px-5 sm:px-6"
-          >
-            <div class="grid grid-cols-3 gap-4 py-3.5 items-center animate-pulse">
-              <div class="h-4 w-32 rounded bg-slate-200/80"></div>
-              <div class="h-4 w-28 rounded bg-slate-100"></div>
-              <div class="h-4 w-14 rounded bg-slate-100 justify-self-end"></div>
+          <!-- Username -->
+          <div>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mb-1.5">
+              <label for="admin-username" class="block text-sm font-medium text-slate-800">Username</label>
+              <span id="username-status-badge" aria-live="polite" class="hidden inline-flex items-center gap-1 text-xs font-medium"></span>
             </div>
-            <div class="grid grid-cols-3 gap-4 py-3.5 items-center animate-pulse">
-              <div class="h-4 w-28 rounded bg-slate-200/80"></div>
-              <div class="h-4 w-24 rounded bg-slate-100"></div>
-              <div class="h-4 w-14 rounded bg-slate-100 justify-self-end"></div>
+            <div class="relative">
+              <input
+                id="admin-username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="e.g. aarav_admin"
+                class="w-full h-11 rounded-lg border border-slate-300 pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 bg-white transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
+              />
+              <span id="username-input-icon" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden"></span>
             </div>
-          </div>
-
-          <div
-            id="directory-error"
-            role="alert"
-            class="hidden px-5 py-7 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-          >
-            <div>
-              <p class="text-sm font-medium text-slate-900">Could not load created accounts</p>
-              <p id="directory-error-detail" class="mt-0.5 text-sm text-slate-600"></p>
-            </div>
-            <button
-              id="directory-retry-btn"
-              type="button"
-              class="inline-flex items-center gap-2 self-start sm:self-auto rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Retry
-            </button>
-          </div>
-
-          <div id="directory-empty" class="hidden px-5 py-12 sm:px-6 text-center">
-            <p class="text-sm font-medium text-slate-900">No admin accounts registered yet</p>
-            <p class="mt-1 text-sm text-slate-500">
-              Switch to Create Account to register the first administrator.
+            <p id="admin-username-hint" class="mt-1.5 text-xs text-slate-500">
+              Only one account per username is allowed. Letters, numbers, dots, underscores, or hyphens.
             </p>
           </div>
 
-          <div
-            id="directory-notice"
-            role="status"
-            aria-live="polite"
-            class="hidden mx-5 my-4 sm:mx-6 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700"
-          ></div>
-
-          <div
-            id="directory-delete-error"
-            role="alert"
-            class="hidden mx-5 my-4 sm:mx-6 rounded-lg border border-red-200 bg-red-50/70 px-4 py-2.5 text-sm text-red-800"
-          ></div>
-
-          <div id="directory-table-wrap" class="hidden overflow-x-auto">
-            <table class="w-full text-left border-collapse" data-testid="admins-table">
-              <thead>
-                <tr class="border-b border-slate-200/80 bg-slate-50/70 text-xs font-semibold text-slate-600">
-                  <th scope="col" class="py-3 pl-5 pr-4 sm:pl-6">Name</th>
-                  <th scope="col" class="py-3 px-4">Username</th>
-                  <th scope="col" class="py-3 px-4">Role</th>
-                  <th scope="col" class="py-3 pl-4 pr-5 sm:pr-6 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody id="admins-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
-            </table>
+          <!-- Password -->
+          <div>
+            <label for="admin-password" class="block text-sm font-medium text-slate-800 mb-1.5">Password</label>
+            <div class="relative">
+              <input
+                id="admin-password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Minimum 6 characters"
+                class="w-full h-11 rounded-lg border border-slate-300 pl-3.5 pr-12 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 bg-white transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
+              />
+              <button
+                id="toggle-password-btn"
+                type="button"
+                aria-label="Show password"
+                class="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 transition-colors cursor-pointer"
+              >
+                <svg id="eye-icon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <p id="admin-password-error" role="alert" class="hidden mt-1.5 text-xs font-medium text-red-700"></p>
           </div>
-        </section>
-      </main>
 
-      <footer class="border-t border-slate-200/70 bg-white">
-        <div class="mx-auto flex w-full max-w-4xl items-center justify-between px-6 py-4 text-xs text-slate-500">
-          <span>Admin Registry</span>
-          <span>Administrator Access Directory</span>
+          <!-- Submit Row -->
+          <div class="pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100">
+            <p class="text-xs text-slate-500">
+              Auto User ID:
+              <span id="next-user-id" class="font-mono tabular-nums text-slate-700">ADM-1001</span>
+              <span aria-hidden="true" class="mx-2">&middot;</span>
+              Role: <span class="font-mono text-slate-700">admin</span>
+            </p>
+            <button
+              id="create-admin-btn"
+              type="submit"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-blue-700 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Create Admin
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Created Admins Directory -->
+      <section
+        id="admin-directory"
+        aria-labelledby="admin-directory-heading"
+        class="bg-white border border-slate-200 rounded-xl overflow-hidden"
+      >
+        <div class="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-200 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 id="admin-directory-heading" class="text-lg font-semibold text-slate-900">Created Admins</h2>
+            <p class="mt-0.5 text-xs text-slate-500">
+              Accounts registered in the <span class="font-mono text-slate-700">admins</span> collection
+            </p>
+          </div>
+          <p id="admin-count" class="text-xs font-mono tabular-nums text-slate-600">0 accounts</p>
         </div>
-      </footer>
+
+        <!-- Loading State -->
+        <div id="loading-state" class="divide-y divide-slate-100">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 px-4 sm:px-6 py-4 animate-pulse">
+            <div class="h-4 w-28 rounded bg-slate-200"></div>
+            <div class="h-4 w-24 rounded bg-slate-100"></div>
+            <div class="hidden md:block h-4 w-16 rounded bg-slate-100"></div>
+            <div class="hidden md:block h-4 w-16 rounded bg-slate-100"></div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 px-4 sm:px-6 py-4 animate-pulse">
+            <div class="h-4 w-32 rounded bg-slate-200"></div>
+            <div class="h-4 w-20 rounded bg-slate-100"></div>
+            <div class="hidden md:block h-4 w-16 rounded bg-slate-100"></div>
+            <div class="hidden md:block h-4 w-16 rounded bg-slate-100"></div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden px-4 sm:px-6 py-12 text-center">
+          <p class="text-sm font-medium text-slate-900">No admin accounts yet</p>
+          <p class="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+            Fill out Name, Username, and Password above and click Create Admin to add your first administrator.
+          </p>
+        </div>
+
+        <!-- Mobile Stacked List (< md) -->
+        <ul id="mobile-admin-list" aria-label="Created admin accounts" class="hidden md:hidden divide-y divide-slate-100"></ul>
+
+        <!-- Desktop Table (>= md) -->
+        <div id="desktop-table-wrap" class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
+                <th scope="col" class="py-3 pl-6 pr-4">User ID</th>
+                <th scope="col" class="py-3 px-4">Name</th>
+                <th scope="col" class="py-3 px-4">Username</th>
+                <th scope="col" class="py-3 px-4">Role</th>
+                <th scope="col" class="py-3 px-4">Status</th>
+                <th scope="col" class="py-3 pl-4 pr-6 text-right"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="desktop-admin-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>KirayaHub Admin Registry</span>
+        <span class="font-mono">kirayahub-3ad7c.firebaseapp.com</span>
+      </div>
+    </footer>
+
+    <!-- Colorful Block / Unblock Confirmation Popup -->
+    <div id="block-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4 animate-backdrop-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="block-modal-title"
+        class="animate-modal-in w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/10"
+      >
+        <div id="block-modal-header" class="relative overflow-hidden px-6 pt-6 pb-7 text-white bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500">
+          <button id="block-close-x" type="button" aria-label="Close block confirmation" class="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer">
+            &times;
+          </button>
+          <div class="relative flex items-center gap-3.5 pr-9">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/35 backdrop-blur-md text-lg font-bold">
+              !
+            </div>
+            <div class="min-w-0">
+              <h2 id="block-modal-title" class="font-display text-lg sm:text-xl font-bold tracking-tight text-white leading-snug">
+                Confirm Block Account?
+              </h2>
+              <p id="block-modal-subtitle" class="mt-0.5 text-xs text-white/90">
+                Restrict admin access in KirayaHub
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 space-y-5">
+          <p id="block-modal-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+          <div id="block-modal-card" class="rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50 via-orange-50/70 to-rose-50/70 px-4 py-3.5 space-y-1">
+            <div class="flex items-center justify-between gap-3">
+              <span id="block-modal-name" class="text-sm font-semibold text-slate-900 truncate"></span>
+              <span id="block-modal-role" class="font-mono text-xs text-orange-700 shrink-0">admin</span>
+            </div>
+            <p id="block-modal-meta" class="font-mono text-xs text-slate-600 truncate"></p>
+          </div>
+          <div class="pt-1 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+            <button id="block-cancel-btn" type="button" class="w-full sm:w-auto h-11 px-5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+              Cancel
+            </button>
+            <button id="block-confirm-btn" type="button" class="w-full sm:w-auto h-11 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-sm font-semibold text-white shadow-md shadow-orange-500/25 hover:brightness-105 cursor-pointer">
+              Yes, Block
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
+    <!-- Colorful Delete Confirmation Popup -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4 animate-backdrop-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-modal-title"
+        class="animate-modal-in w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/10"
+      >
+        <div class="relative overflow-hidden bg-gradient-to-br from-rose-500 via-fuchsia-600 to-orange-500 px-6 pt-6 pb-7 text-white">
+          <button id="delete-close-x" type="button" aria-label="Close delete confirmation" class="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer">
+            &times;
+          </button>
+          <div class="relative flex items-center gap-3.5 pr-9">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/35 backdrop-blur-md">
+              <svg class="h-6 w-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h2 id="delete-modal-title" class="font-display text-lg sm:text-xl font-bold tracking-tight text-white leading-snug">
+                Delete Admin Account?
+              </h2>
+              <p class="mt-0.5 text-xs text-white/90">Confirm permanent removal from KirayaHub</p>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 space-y-5">
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Do you want to delete this admin account? Once deleted, this account will be permanently removed from Firestore.
+          </p>
+          <div class="rounded-xl bg-gradient-to-r from-rose-50 via-fuchsia-50/70 to-amber-50/80 border border-rose-200/80 px-4 py-3.5 space-y-1">
+            <div class="flex items-center justify-between gap-3">
+              <span id="delete-modal-name" class="text-sm font-semibold text-slate-900 truncate"></span>
+              <span class="font-mono text-xs text-fuchsia-700 shrink-0">admin</span>
+            </div>
+            <p id="delete-modal-meta" class="font-mono text-xs text-slate-600 truncate"></p>
+          </div>
+          <div class="pt-1 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+            <button id="delete-cancel-btn" type="button" class="w-full sm:w-auto h-11 px-5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+              Cancel
+            </button>
+            <button id="delete-confirm-btn" type="button" class="w-full sm:w-auto h-11 px-5 rounded-xl bg-gradient-to-r from-rose-600 via-fuchsia-600 to-orange-500 text-sm font-semibold text-white shadow-md shadow-rose-500/25 hover:brightness-105 cursor-pointer">
+              Yes, Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
     <script type="module">
-      import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+      import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js";
       import {
+        addDoc,
         collection,
         deleteDoc,
         doc,
-        enableNetwork,
-        getDoc,
         getDocs,
         getFirestore,
-        initializeFirestore,
         onSnapshot,
         query,
         serverTimestamp,
-        setDoc,
-        Timestamp,
+        updateDoc,
         where,
-      } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+      } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-      // Replace these placeholders with your values from firebase-applet-config.json
       const firebaseConfig = {
-        apiKey: 'YOUR_API_KEY',
-        authDomain: 'YOUR_AUTH_DOMAIN',
-        projectId: 'YOUR_PROJECT_ID',
-        storageBucket: 'YOUR_STORAGE_BUCKET',
-        messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-        appId: 'YOUR_APP_ID',
-        firestoreDatabaseId: 'ai-studio-d1727e39-f236-44d7-a659-43d76635e278',
+        apiKey: "AIzaSyDBIXE4m7J7DjfHzzC1Ch3bBW43r4JrZ_s",
+        authDomain: "kirayahub-3ad7c.firebaseapp.com",
+        projectId: "kirayahub-3ad7c",
+        storageBucket: "kirayahub-3ad7c.firebasestorage.app",
+        messagingSenderId: "141520570952",
+        appId: "1:141520570952:web:eaa82d621469bca45ee67d",
+        measurementId: "G-T50BX6X44G",
       };
 
       const app = initializeApp(firebaseConfig);
-      let db;
-      try {
-        db = initializeFirestore(
-          app,
-          { experimentalAutoDetectLongPolling: true },
-          firebaseConfig.firestoreDatabaseId,
-        );
-      } catch {
-        db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      const db = getFirestore(app);
+      isSupported().then((ok) => ok && getAnalytics(app)).catch(() => {});
+
+      const adminsRef = collection(db, "admins");
+      const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
+      const USER_ID_PATTERN = /^ADM-(\d+)$/i;
+
+      let admins = [];
+      let usernameStatus = "idle"; // idle | invalid | checking | available | taken
+      let checkTimer = null;
+      let checkSeq = 0;
+      let pendingBlockAdmin = null;
+      let pendingDeleteAdmin = null;
+
+      // DOM elements
+      const form = document.getElementById("admin-form");
+      const nameInput = document.getElementById("admin-name");
+      const usernameInput = document.getElementById("admin-username");
+      const passwordInput = document.getElementById("admin-password");
+      const nameError = document.getElementById("admin-name-error");
+      const usernameHint = document.getElementById("admin-username-hint");
+      const usernameBadge = document.getElementById("username-status-badge");
+      const usernameIcon = document.getElementById("username-input-icon");
+      const passwordError = document.getElementById("admin-password-error");
+      const createBtn = document.getElementById("create-admin-btn");
+      const nextUserIdEl = document.getElementById("next-user-id");
+      const successBanner = document.getElementById("success-banner");
+      const successBannerText = document.getElementById("success-banner-text");
+      const errorBanner = document.getElementById("error-banner");
+      const errorBannerText = document.getElementById("error-banner-text");
+      const connectionStatus = document.getElementById("connection-status");
+      const adminCount = document.getElementById("admin-count");
+      const loadingState = document.getElementById("loading-state");
+      const emptyState = document.getElementById("empty-state");
+      const mobileList = document.getElementById("mobile-admin-list");
+      const desktopTableWrap = document.getElementById("desktop-table-wrap");
+      const desktopTbody = document.getElementById("desktop-admin-tbody");
+      const syncBtn = document.getElementById("sync-btn");
+      const syncIcon = document.getElementById("sync-icon");
+
+      // Modals
+      const blockModal = document.getElementById("block-modal");
+      const blockModalHeader = document.getElementById("block-modal-header");
+      const blockModalTitle = document.getElementById("block-modal-title");
+      const blockModalSubtitle = document.getElementById("block-modal-subtitle");
+      const blockModalDesc = document.getElementById("block-modal-desc");
+      const blockModalCard = document.getElementById("block-modal-card");
+      const blockModalName = document.getElementById("block-modal-name");
+      const blockModalRole = document.getElementById("block-modal-role");
+      const blockModalMeta = document.getElementById("block-modal-meta");
+      const blockConfirmBtn = document.getElementById("block-confirm-btn");
+      const blockCancelBtn = document.getElementById("block-cancel-btn");
+      const blockCloseX = document.getElementById("block-close-x");
+
+      const deleteModal = document.getElementById("delete-modal");
+      const deleteModalName = document.getElementById("delete-modal-name");
+      const deleteModalMeta = document.getElementById("delete-modal-meta");
+      const deleteConfirmBtn = document.getElementById("delete-confirm-btn");
+      const deleteCancelBtn = document.getElementById("delete-cancel-btn");
+      const deleteCloseX = document.getElementById("delete-close-x");
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
       }
 
-      const ADMINS_COLLECTION = 'admins';
-      const FIXED_ADMIN_ROLE = 'admin';
-      const NAME_MIN_LENGTH = 2;
-      const NAME_MAX_LENGTH = 80;
-      const USERNAME_MIN_LENGTH = 3;
-      const USERNAME_MAX_LENGTH = 32;
-      const PASSWORD_MIN_LENGTH = 6;
-      const PASSWORD_MAX_LENGTH = 128;
-      const USERNAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
-
-      const form = document.getElementById('admin-form');
-      const nameInput = document.getElementById('admin-name');
-      const usernameInput = document.getElementById('admin-username');
-      const passwordInput = document.getElementById('admin-password');
-      const togglePasswordBtn = document.getElementById('toggle-password');
-      const submitBtn = document.getElementById('submit-btn');
-
-      const nameError = document.getElementById('admin-name-error');
-      const usernameError = document.getElementById('admin-username-error');
-      const usernameHint = document.getElementById('admin-username-hint');
-      const usernameStatus = document.getElementById('admin-username-status');
-      const passwordError = document.getElementById('admin-password-error');
-      const successBanner = document.getElementById('success-banner');
-      const successDetail = document.getElementById('success-detail');
-      const errorBanner = document.getElementById('error-banner');
-      const errorDetail = document.getElementById('error-detail');
-
-      const tabCreate = document.getElementById('tab-create');
-      const tabAccounts = document.getElementById('tab-accounts');
-      const tabAccountsCount = document.getElementById('tab-accounts-count');
-      const registerPanel = document.getElementById('register');
-      const directoryPanel = document.getElementById('directory');
-      const directoryCount = document.getElementById('directory-count');
-      const directoryLoading = document.getElementById('directory-loading');
-      const directoryError = document.getElementById('directory-error');
-      const directoryErrorDetail = document.getElementById('directory-error-detail');
-      const directoryRetryBtn = document.getElementById('directory-retry-btn');
-      const directoryEmpty = document.getElementById('directory-empty');
-      const directoryTableWrap = document.getElementById('directory-table-wrap');
-      const directoryNotice = document.getElementById('directory-notice');
-      const directoryDeleteError = document.getElementById('directory-delete-error');
-      const adminsTbody = document.getElementById('admins-tbody');
-      const headerLinks = document.querySelectorAll('header a[href="#register"]');
-
-      let usernameCheckTimer = null;
-      let usernameCheckSeq = 0;
-      let isSubmitting = false;
-      let isUsernameTaken = false;
-      let lastCheckedUsernameLower = '';
-      let recentlyCreatedId = null;
-      let confirmingDeleteId = null;
-      let deletingId = null;
-      let currentAdmins = [];
-      let unsubscribeAdmins = null;
-
-      function syncSubmitButton() {
-        submitBtn.disabled = isSubmitting || isUsernameTaken;
+      function deriveFallbackUserId(docId) {
+        const clean = docId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase();
+        return `ADM-${clean || "0000"}`;
       }
 
-      function isOfflineError(error) {
-        const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
-        return msg.includes('client is offline') || msg.includes('unavailable');
+      function mapDoc(snap) {
+        const data = snap.data();
+        const createdAtMs =
+          data.createdAt && typeof data.createdAt.toMillis === "function"
+            ? data.createdAt.toMillis()
+            : Date.now();
+        return {
+          id: snap.id,
+          userId:
+            typeof data.userId === "string" && data.userId.trim()
+              ? data.userId.trim()
+              : deriveFallbackUserId(snap.id),
+          name: typeof data.name === "string" ? data.name : "",
+          username: typeof data.username === "string" ? data.username : "",
+          role: "admin",
+          isBlocked: Boolean(data.isBlocked),
+          createdAtMs,
+        };
       }
 
-      async function runWithOfflineRetry(operation) {
-        try {
-          return await operation();
-        } catch (err) {
-          if (!isOfflineError(err)) throw err;
-          try {
-            await enableNetwork(db);
-          } catch {
-            // Ignore if already online.
+      function generateNextUserId(list) {
+        const used = new Set();
+        let maxNum = 1000;
+        for (const a of list) {
+          const id = (a.userId || "").trim().toUpperCase();
+          used.add(id);
+          const match = USER_ID_PATTERN.exec(id);
+          if (match) {
+            const n = parseInt(match[1], 10);
+            if (n > maxNum) maxNum = n;
           }
-          await new Promise((resolve) => setTimeout(resolve, 600));
-          return await operation();
+        }
+        let next = maxNum + 1;
+        while (used.has(`ADM-${next}`)) next += 1;
+        return `ADM-${next}`;
+      }
+
+      function isUsernameTakenLocally(candidate) {
+        const norm = candidate.trim().toLowerCase();
+        return admins.some((a) => a.username.trim().toLowerCase() === norm);
+      }
+
+      function showBanner(type, message) {
+        successBanner.classList.add("hidden");
+        errorBanner.classList.add("hidden");
+        if (type === "success") {
+          successBannerText.textContent = message;
+          successBanner.classList.remove("hidden");
+        } else if (type === "error") {
+          errorBannerText.textContent = message;
+          errorBanner.classList.remove("hidden");
         }
       }
 
-      togglePasswordBtn.addEventListener('click', () => {
-        const isHidden = passwordInput.type === 'password';
-        passwordInput.type = isHidden ? 'text' : 'password';
-        togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
-      });
+      function updateUsernameUI() {
+        usernameInput.classList.remove(
+          "border-slate-300",
+          "border-emerald-500",
+          "border-red-400",
+          "focus:border-blue-700",
+          "focus:border-emerald-600",
+          "focus:border-red-600"
+        );
+        usernameBadge.classList.add("hidden");
+        usernameIcon.classList.add("hidden");
 
-      function setFieldError(input, errorEl, message, hintEl = null) {
-        if (message) {
-          errorEl.textContent = message;
-          errorEl.classList.remove('hidden');
-          input.setAttribute('aria-invalid', 'true');
-          input.classList.add('border-red-400');
-          input.classList.remove('border-slate-300', 'border-emerald-500');
-          if (hintEl) hintEl.classList.add('hidden');
+        if (usernameStatus === "checking") {
+          usernameInput.classList.add("border-slate-300", "focus:border-blue-700");
+          usernameBadge.textContent = "Checking availability...";
+          usernameBadge.className = "inline-flex items-center gap-1 text-xs text-slate-500";
+          createBtn.disabled = true;
+        } else if (usernameStatus === "available") {
+          usernameInput.classList.add("border-emerald-500", "focus:border-emerald-600");
+          usernameBadge.textContent = "Username is available";
+          usernameBadge.className = "inline-flex items-center gap-1 text-xs font-medium text-emerald-700";
+          usernameIcon.innerHTML = `<svg class="h-4 w-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`;
+          usernameIcon.classList.remove("hidden");
+          usernameHint.textContent = "Available — you can create an admin account with this username.";
+          usernameHint.className = "mt-1.5 text-xs font-medium text-emerald-700";
+          createBtn.disabled = false;
+        } else if (usernameStatus === "taken") {
+          usernameInput.classList.add("border-red-400", "focus:border-red-600");
+          usernameBadge.textContent = "Username is not available";
+          usernameBadge.className = "inline-flex items-center gap-1 text-xs font-medium text-red-700";
+          usernameIcon.innerHTML = `<svg class="h-4 w-4 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>`;
+          usernameIcon.classList.remove("hidden");
+          usernameHint.textContent = "This username is already taken. Only one account can be created per username.";
+          usernameHint.className = "mt-1.5 text-xs font-medium text-red-700";
+          createBtn.disabled = true;
         } else {
-          errorEl.textContent = '';
-          errorEl.classList.add('hidden');
-          input.removeAttribute('aria-invalid');
-          input.classList.remove('border-red-400');
-          input.classList.add('border-slate-300');
-          if (hintEl) hintEl.classList.remove('hidden');
+          usernameInput.classList.add("border-slate-300", "focus:border-blue-700");
+          usernameHint.textContent = "Only one account per username is allowed. Letters, numbers, dots, underscores, or hyphens.";
+          usernameHint.className = "mt-1.5 text-xs text-slate-500";
+          createBtn.disabled = false;
         }
       }
 
-      function setUsernameAvailable(message) {
-        if (message) {
-          usernameStatus.textContent = message;
-          usernameStatus.classList.remove('hidden');
-          usernameHint.classList.add('hidden');
-          usernameInput.classList.remove('border-red-400', 'border-slate-300');
-          usernameInput.classList.add('border-emerald-500');
-        } else {
-          usernameStatus.textContent = '';
-          usernameStatus.classList.add('hidden');
-          usernameInput.classList.remove('border-emerald-500');
+      function scheduleUsernameCheck() {
+        clearTimeout(checkTimer);
+        const seq = ++checkSeq;
+        const val = usernameInput.value.trim();
+
+        if (!val) {
+          usernameStatus = "idle";
+          updateUsernameUI();
+          return;
         }
-      }
-
-      function clearFeedback() {
-        successBanner.classList.add('hidden');
-        errorBanner.classList.add('hidden');
-      }
-
-      function clearDirectoryNotices() {
-        directoryNotice.classList.add('hidden');
-        directoryNotice.textContent = '';
-        directoryDeleteError.classList.add('hidden');
-        directoryDeleteError.textContent = '';
-      }
-
-      async function hashPassword(password) {
-        const encoder = new TextEncoder();
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        const keyMaterial = await crypto.subtle.importKey(
-          'raw',
-          encoder.encode(password),
-          { name: 'PBKDF2' },
-          false,
-          ['deriveBits'],
-        );
-        const derivedBits = await crypto.subtle.deriveBits(
-          { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-          keyMaterial,
-          256,
-        );
-        const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-        return `pbkdf2$${toHex(salt)}$${toHex(new Uint8Array(derivedBits))}`;
-      }
-
-      async function checkUsernameExists(username) {
-        const usernameLower = username.trim().toLowerCase();
-        const directSnap = await runWithOfflineRetry(() =>
-          getDoc(doc(db, ADMINS_COLLECTION, usernameLower)),
-        );
-        if (directSnap.exists()) return true;
-
-        const dupQuery = query(
-          collection(db, ADMINS_COLLECTION),
-          where('role', '==', FIXED_ADMIN_ROLE),
-          where('usernameLower', '==', usernameLower),
-        );
-        const dupSnap = await runWithOfflineRetry(() => getDocs(dupQuery));
-        return !dupSnap.empty;
-      }
-
-      async function verifyUsernameUniqueness(rawValue) {
-        const trimmed = rawValue.trim();
-        const normalized = trimmed.toLowerCase();
-        const requestSeq = ++usernameCheckSeq;
-
-        if (
-          trimmed.length < USERNAME_MIN_LENGTH ||
-          trimmed.length > USERNAME_MAX_LENGTH ||
-          !USERNAME_PATTERN.test(trimmed)
-        ) {
-          isUsernameTaken = false;
-          lastCheckedUsernameLower = '';
-          setUsernameAvailable('');
-          syncSubmitButton();
+        if (val.length < 3 || !USERNAME_PATTERN.test(val)) {
+          usernameStatus = "invalid";
+          updateUsernameUI();
+          return;
+        }
+        if (isUsernameTakenLocally(val)) {
+          usernameStatus = "taken";
+          updateUsernameUI();
           return;
         }
 
-        try {
-          const exists = await checkUsernameExists(trimmed);
-          if (requestSeq !== usernameCheckSeq) return;
+        usernameStatus = "checking";
+        updateUsernameUI();
 
-          lastCheckedUsernameLower = normalized;
-          if (exists) {
-            isUsernameTaken = true;
-            setUsernameAvailable('');
-            setFieldError(
-              usernameInput,
-              usernameError,
-              `Username "${trimmed}" already exists. Choose a different username.`,
-              usernameHint,
-            );
-          } else {
-            isUsernameTaken = false;
-            setFieldError(usernameInput, usernameError, '', usernameHint);
-            setUsernameAvailable('Username is available.');
+        checkTimer = setTimeout(async () => {
+          try {
+            const snap = await getDocs(query(adminsRef, where("username", "==", val.toLowerCase())));
+            if (seq !== checkSeq) return;
+            usernameStatus = snap.empty ? "available" : "taken";
+          } catch {
+            if (seq !== checkSeq) return;
+            usernameStatus = isUsernameTakenLocally(val) ? "taken" : "available";
           }
-          syncSubmitButton();
-        } catch (err) {
-          if (requestSeq !== usernameCheckSeq) return;
-          isUsernameTaken = false;
-          setUsernameAvailable('');
-          syncSubmitButton();
-          errorDetail.textContent = isOfflineError(err)
-            ? 'Unable to reach Firestore right now. Check your Firebase config and connection.'
-            : err instanceof Error
-              ? err.message
-              : 'Unable to check username.';
-          errorBanner.classList.remove('hidden');
-        }
+          updateUsernameUI();
+        }, 220);
       }
 
-      nameInput.addEventListener('input', () => {
-        setFieldError(nameInput, nameError, '');
-        clearFeedback();
-      });
+      function renderAdmins() {
+        loadingState.classList.add("hidden");
+        nextUserIdEl.textContent = generateNextUserId(admins);
+        adminCount.textContent = `${admins.length} ${admins.length === 1 ? "account" : "accounts"}`;
 
-      usernameInput.addEventListener('input', () => {
-        clearFeedback();
-        isUsernameTaken = false;
-        setUsernameAvailable('');
-        setFieldError(usernameInput, usernameError, '', usernameHint);
-        syncSubmitButton();
-
-        if (usernameCheckTimer) clearTimeout(usernameCheckTimer);
-        const currentValue = usernameInput.value;
-        usernameCheckTimer = setTimeout(() => {
-          void verifyUsernameUniqueness(currentValue);
-        }, 350);
-      });
-
-      usernameInput.addEventListener('blur', () => {
-        if (usernameCheckTimer) {
-          clearTimeout(usernameCheckTimer);
-          usernameCheckTimer = null;
+        if (admins.length === 0) {
+          emptyState.classList.remove("hidden");
+          mobileList.classList.add("hidden");
+          desktopTableWrap.classList.add("hidden");
+          desktopTableWrap.classList.remove("md:block");
+          return;
         }
-        const trimmed = usernameInput.value.trim();
-        if (trimmed && trimmed.toLowerCase() !== lastCheckedUsernameLower) {
-          void verifyUsernameUniqueness(trimmed);
+
+        emptyState.classList.add("hidden");
+        mobileList.classList.remove("hidden");
+        desktopTableWrap.classList.remove("hidden");
+        desktopTableWrap.classList.add("md:block");
+
+        mobileList.innerHTML = admins
+          .map((admin) => {
+            const nameCls = admin.isBlocked
+              ? "text-slate-500 line-through decoration-slate-400"
+              : "text-slate-900";
+            const statusHtml = admin.isBlocked
+              ? `<span class="text-xs font-medium text-amber-700 shrink-0">Blocked</span>`
+              : `<span class="text-xs font-medium text-emerald-700 shrink-0">Active</span>`;
+            const blockBtnCls = admin.isBlocked
+              ? "border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100/70"
+              : "border-amber-200 bg-amber-50/70 text-amber-800 hover:bg-amber-100/70";
+            return `
+              <li class="p-4 space-y-3 ${admin.isBlocked ? "bg-amber-50/40" : "bg-white"}">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold truncate ${nameCls}">${escapeHtml(admin.name)}</p>
+                    <p class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-xs text-slate-600">
+                      <span class="font-medium tabular-nums text-blue-700">${escapeHtml(admin.userId)}</span>
+                      <span class="text-slate-400">&middot;</span>
+                      <span class="break-all">@${escapeHtml(admin.username)}</span>
+                      <span class="text-slate-400">&middot;</span>
+                      <span>${escapeHtml(admin.role)}</span>
+                    </p>
+                  </div>
+                  ${statusHtml}
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                  <button type="button" data-action="block" data-id="${escapeHtml(admin.id)}" class="inline-flex items-center justify-center h-11 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${blockBtnCls}">
+                    ${admin.isBlocked ? "Unblock" : "Block"}
+                  </button>
+                  <button type="button" data-action="delete" data-id="${escapeHtml(admin.id)}" class="inline-flex items-center justify-center h-11 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer">
+                    Remove
+                  </button>
+                </div>
+              </li>`;
+          })
+          .join("");
+
+        desktopTbody.innerHTML = admins
+          .map((admin) => {
+            const rowCls = admin.isBlocked
+              ? "bg-amber-50/40 hover:bg-amber-50/70"
+              : "hover:bg-slate-50/70";
+            const nameCls = admin.isBlocked
+              ? "text-slate-500 line-through decoration-slate-400"
+              : "text-slate-900";
+            const statusHtml = admin.isBlocked
+              ? `<span class="text-amber-700">Blocked</span>`
+              : `<span class="text-emerald-700">Active</span>`;
+            const blockBtnCls = admin.isBlocked
+              ? "text-emerald-700 hover:bg-emerald-50"
+              : "text-amber-700 hover:bg-amber-50";
+            return `
+              <tr class="transition-colors ${rowCls}">
+                <td class="py-3.5 pl-6 pr-4 font-mono text-xs font-medium tabular-nums text-blue-700 whitespace-nowrap">${escapeHtml(admin.userId)}</td>
+                <td class="py-3.5 px-4 font-medium ${nameCls}">${escapeHtml(admin.name)}</td>
+                <td class="py-3.5 px-4 font-mono text-xs text-slate-700">${escapeHtml(admin.username)}</td>
+                <td class="py-3.5 px-4 font-mono text-xs text-slate-600">${escapeHtml(admin.role)}</td>
+                <td class="py-3.5 px-4 text-xs font-medium whitespace-nowrap">${statusHtml}</td>
+                <td class="py-3.5 pl-4 pr-6 text-right">
+                  <div class="inline-flex items-center justify-end gap-1">
+                    <button type="button" data-action="block" data-id="${escapeHtml(admin.id)}" class="inline-flex items-center rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${blockBtnCls}">
+                      ${admin.isBlocked ? "Unblock" : "Block"}
+                    </button>
+                    <button type="button" data-action="delete" data-id="${escapeHtml(admin.id)}" class="inline-flex items-center rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors whitespace-nowrap cursor-pointer">
+                      Remove
+                    </button>
+                  </div>
+                </td>
+              </tr>`;
+          })
+          .join("");
+      }
+
+      // Live Firestore subscription
+      onSnapshot(
+        adminsRef,
+        (snapshot) => {
+          admins = snapshot.docs
+            .map(mapDoc)
+            .sort((a, b) => b.createdAtMs - a.createdAtMs || a.username.localeCompare(b.username));
+          connectionStatus.textContent = "Connected to Cloud Firestore";
+          renderAdmins();
+          if (usernameInput.value.trim()) scheduleUsernameCheck();
+        },
+        (error) => {
+          connectionStatus.textContent = "Firestore error: " + (error.code || "unavailable");
+          loadingState.classList.add("hidden");
+          showBanner("error", "Could not connect to Cloud Firestore. Check Firestore rules on kirayahub-3ad7c.");
+        }
+      );
+
+      // Manual Sync
+      syncBtn.addEventListener("click", async () => {
+        syncIcon.classList.add("animate-spin");
+        try {
+          const snapshot = await getDocs(adminsRef);
+          admins = snapshot.docs
+            .map(mapDoc)
+            .sort((a, b) => b.createdAtMs - a.createdAtMs || a.username.localeCompare(b.username));
+          connectionStatus.textContent = "Connected to Cloud Firestore";
+          renderAdmins();
+        } catch (err) {
+          showBanner("error", "Sync failed: " + (err.message || "Check Firestore permissions."));
+        } finally {
+          syncIcon.classList.remove("animate-spin");
         }
       });
 
-      passwordInput.addEventListener('input', () => {
-        setFieldError(passwordInput, passwordError, '');
-        clearFeedback();
+      // Toggle Password visibility
+      document.getElementById("toggle-password-btn").addEventListener("click", () => {
+        const isPass = passwordInput.type === "password";
+        passwordInput.type = isPass ? "text" : "password";
       });
 
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        clearFeedback();
+      // Input handlers
+      usernameInput.addEventListener("input", () => {
+        showBanner(null, "");
+        scheduleUsernameCheck();
+      });
+      nameInput.addEventListener("input", () => {
+        nameError.classList.add("hidden");
+        showBanner(null, "");
+      });
+      passwordInput.addEventListener("input", () => {
+        passwordError.classList.add("hidden");
+        showBanner(null, "");
+      });
 
-        if (usernameCheckTimer) {
-          clearTimeout(usernameCheckTimer);
-          usernameCheckTimer = null;
-        }
+      // Form Submit
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        showBanner(null, "");
+        nameError.classList.add("hidden");
+        passwordError.classList.add("hidden");
 
         const name = nameInput.value.trim();
-        const username = usernameInput.value.trim();
+        const username = usernameInput.value.trim().toLowerCase();
         const password = passwordInput.value;
 
         let valid = true;
-        setUsernameAvailable('');
-
-        if (!name) {
-          setFieldError(nameInput, nameError, 'Name is required.');
+        if (name.length < 2) {
+          nameError.textContent = "Name must be at least 2 characters.";
+          nameError.classList.remove("hidden");
           valid = false;
-        } else if (name.length < NAME_MIN_LENGTH || name.length > NAME_MAX_LENGTH) {
-          setFieldError(nameInput, nameError, `Name must be ${NAME_MIN_LENGTH}–${NAME_MAX_LENGTH} characters.`);
-          valid = false;
-        } else {
-          setFieldError(nameInput, nameError, '');
         }
-
-        if (!username) {
-          setFieldError(usernameInput, usernameError, 'Username is required.', usernameHint);
+        if (username.length < 3 || !USERNAME_PATTERN.test(username)) {
+          usernameHint.textContent = "Username must be at least 3 characters (letters, numbers, dots, underscores, hyphens).";
+          usernameHint.className = "mt-1.5 text-xs font-medium text-red-700";
           valid = false;
-        } else if (username.length < USERNAME_MIN_LENGTH || username.length > USERNAME_MAX_LENGTH) {
-          setFieldError(usernameInput, usernameError, `Username must be ${USERNAME_MIN_LENGTH}–${USERNAME_MAX_LENGTH} characters.`, usernameHint);
-          valid = false;
-        } else if (!USERNAME_PATTERN.test(username)) {
-          setFieldError(usernameInput, usernameError, 'Use only letters, numbers, underscores, or hyphens.', usernameHint);
-          valid = false;
-        } else {
-          setFieldError(usernameInput, usernameError, '', usernameHint);
         }
-
-        if (!password) {
-          setFieldError(passwordInput, passwordError, 'Password is required.');
+        if (password.length < 6) {
+          passwordError.textContent = "Password must be at least 6 characters.";
+          passwordError.classList.remove("hidden");
           valid = false;
-        } else if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
-          setFieldError(passwordInput, passwordError, `Password must be ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters.`);
-          valid = false;
-        } else {
-          setFieldError(passwordInput, passwordError, '');
         }
-
         if (!valid) return;
 
-        isSubmitting = true;
-        syncSubmitButton();
-        submitBtn.textContent = 'Creating Admin...';
+        createBtn.disabled = true;
+        createBtn.textContent = "Creating Admin...";
 
         try {
-          const usernameLower = username.toLowerCase();
-          const exists = await checkUsernameExists(username);
-          if (exists) {
-            isUsernameTaken = true;
-            lastCheckedUsernameLower = usernameLower;
-            setFieldError(
-              usernameInput,
-              usernameError,
-              `Username "${username}" already exists. Choose a different username.`,
-              usernameHint,
-            );
+          const dupSnap = await getDocs(query(adminsRef, where("username", "==", username)));
+          if (!dupSnap.empty || isUsernameTakenLocally(username)) {
+            usernameStatus = "taken";
+            updateUsernameUI();
+            showBanner("error", `Username "${username}" already exists. Only one account is allowed per username.`);
             return;
           }
 
-          const hashedPassword = await hashPassword(password);
-          await setDoc(doc(db, ADMINS_COLLECTION, usernameLower), {
+          const allSnap = await getDocs(adminsRef);
+          const uniqueUserId = generateNextUserId([...admins, ...allSnap.docs.map(mapDoc)]);
+
+          await addDoc(adminsRef, {
+            userId: uniqueUserId,
             name,
             username,
-            usernameLower,
-            password: hashedPassword,
-            role: FIXED_ADMIN_ROLE,
+            password,
+            role: "admin",
+            isBlocked: false,
             createdAt: serverTimestamp(),
           });
 
           form.reset();
-          passwordInput.type = 'password';
-          togglePasswordBtn.setAttribute('aria-label', 'Show password');
-          isUsernameTaken = false;
-          lastCheckedUsernameLower = '';
-          recentlyCreatedId = usernameLower;
-          setUsernameAvailable('');
-          setFieldError(usernameInput, usernameError, '', usernameHint);
-          successDetail.textContent = `Account ${username} has been registered with the admin role.`;
-          successBanner.classList.remove('hidden');
+          passwordInput.type = "password";
+          usernameStatus = "idle";
+          updateUsernameUI();
+          showBanner("success", `Admin Created Successfully · User ID: ${uniqueUserId}`);
         } catch (err) {
-          errorDetail.textContent = isOfflineError(err)
-            ? 'Unable to reach Firestore right now. Check your Firebase config and connection.'
-            : err instanceof Error
-              ? err.message
-              : 'Unable to create admin account.';
-          errorBanner.classList.remove('hidden');
+          showBanner("error", err.message || "Unable to create admin account.");
         } finally {
-          isSubmitting = false;
-          submitBtn.textContent = 'Create Admin';
-          syncSubmitButton();
+          createBtn.textContent = "Create Admin";
+          createBtn.disabled = usernameStatus === "taken" || usernameStatus === "checking";
         }
       });
 
-      function setActiveTab(tab) {
-        const isCreate = tab === 'create';
-        tabCreate.setAttribute('aria-selected', String(isCreate));
-        tabAccounts.setAttribute('aria-selected', String(!isCreate));
-        confirmingDeleteId = null;
-        clearDirectoryNotices();
+      // Delegated row actions
+      function handleRowActionClick(e) {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const admin = admins.find((a) => a.id === btn.dataset.id);
+        if (!admin) return;
 
-        const createSub = tabCreate.querySelector('[data-tab-sub="create"]');
-        const accountsSub = tabAccounts.querySelector('[data-tab-sub="accounts"]');
-
-        if (isCreate) {
-          registerPanel.classList.remove('hidden');
-          directoryPanel.classList.add('hidden');
-
-          tabCreate.classList.add('border-slate-900', 'bg-slate-900', 'text-white');
-          tabCreate.classList.remove('border-slate-200/90', 'bg-white', 'text-slate-900', 'hover:border-slate-300', 'hover:bg-slate-50/80');
-          if (createSub) {
-            createSub.classList.add('text-slate-300');
-            createSub.classList.remove('text-slate-500');
-          }
-
-          tabAccounts.classList.remove('border-slate-900', 'bg-slate-900', 'text-white');
-          tabAccounts.classList.add('border-slate-200/90', 'bg-white', 'text-slate-900', 'hover:border-slate-300', 'hover:bg-slate-50/80');
-          if (accountsSub) {
-            accountsSub.classList.remove('text-slate-300');
-            accountsSub.classList.add('text-slate-500');
-          }
-          tabAccountsCount.classList.remove('text-white');
-          tabAccountsCount.classList.add('text-slate-700');
-        } else {
-          registerPanel.classList.add('hidden');
-          directoryPanel.classList.remove('hidden');
-
-          tabAccounts.classList.add('border-slate-900', 'bg-slate-900', 'text-white');
-          tabAccounts.classList.remove('border-slate-200/90', 'bg-white', 'text-slate-900', 'hover:border-slate-300', 'hover:bg-slate-50/80');
-          if (accountsSub) {
-            accountsSub.classList.add('text-slate-300');
-            accountsSub.classList.remove('text-slate-500');
-          }
-          tabAccountsCount.classList.add('text-white');
-          tabAccountsCount.classList.remove('text-slate-700');
-
-          tabCreate.classList.remove('border-slate-900', 'bg-slate-900', 'text-white');
-          tabCreate.classList.add('border-slate-200/90', 'bg-white', 'text-slate-900', 'hover:border-slate-300', 'hover:bg-slate-50/80');
-          if (createSub) {
-            createSub.classList.remove('text-slate-300');
-            createSub.classList.add('text-slate-500');
-          }
+        if (btn.dataset.action === "block") {
+          openBlockModal(admin);
+        } else if (btn.dataset.action === "delete") {
+          openDeleteModal(admin);
         }
       }
+      mobileList.addEventListener("click", handleRowActionClick);
+      desktopTbody.addEventListener("click", handleRowActionClick);
 
-      tabCreate.addEventListener('click', () => setActiveTab('create'));
-      tabAccounts.addEventListener('click', () => setActiveTab('accounts'));
-      headerLinks.forEach((link) => {
-        link.addEventListener('click', () => setActiveTab('create'));
+      // Block / Unblock Modal
+      function openBlockModal(admin) {
+        pendingBlockAdmin = admin;
+        const willBlock = !admin.isBlocked;
+        blockModalTitle.textContent = willBlock ? "Confirm Block Account?" : "Confirm Unblock Account?";
+        blockModalSubtitle.textContent = willBlock
+          ? "Restrict admin access in KirayaHub"
+          : "Restore active admin access in KirayaHub";
+        blockModalDesc.textContent = willBlock
+          ? "Are you sure you want to block this admin account? The account status will be updated to Blocked in Firestore until you unblock it."
+          : "Are you sure you want to unblock this admin account? The account status will return to Active in Firestore.";
+        blockModalName.textContent = admin.name;
+        blockModalMeta.textContent = `${admin.userId} · @${admin.username}`;
+        blockConfirmBtn.textContent = willBlock ? "Yes, Block" : "Yes, Unblock";
+
+        blockModalHeader.className = willBlock
+          ? "relative overflow-hidden px-6 pt-6 pb-7 text-white bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500"
+          : "relative overflow-hidden px-6 pt-6 pb-7 text-white bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600";
+        blockModalCard.className = willBlock
+          ? "rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50 via-orange-50/70 to-rose-50/70 px-4 py-3.5 space-y-1"
+          : "rounded-xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-cyan-50/70 px-4 py-3.5 space-y-1";
+        blockModalRole.className = willBlock
+          ? "font-mono text-xs text-orange-700 shrink-0"
+          : "font-mono text-xs text-emerald-700 shrink-0";
+        blockConfirmBtn.className = willBlock
+          ? "w-full sm:w-auto h-11 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-sm font-semibold text-white shadow-md shadow-orange-500/25 hover:brightness-105 cursor-pointer"
+          : "w-full sm:w-auto h-11 px-5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-sm font-semibold text-white shadow-md shadow-emerald-500/25 hover:brightness-105 cursor-pointer";
+
+        blockModal.classList.remove("hidden");
+      }
+
+      function closeBlockModal() {
+        pendingBlockAdmin = null;
+        blockModal.classList.add("hidden");
+      }
+
+      blockCancelBtn.addEventListener("click", closeBlockModal);
+      blockCloseX.addEventListener("click", closeBlockModal);
+      blockModal.addEventListener("click", (e) => {
+        if (e.target === blockModal) closeBlockModal();
       });
 
-      async function handleDeleteAdmin(admin) {
-        clearDirectoryNotices();
-        deletingId = admin.id;
-        renderAdmins(currentAdmins);
-
+      blockConfirmBtn.addEventListener("click", async () => {
+        if (!pendingBlockAdmin) return;
+        const target = pendingBlockAdmin;
+        blockConfirmBtn.disabled = true;
+        blockConfirmBtn.textContent = target.isBlocked ? "Unblocking..." : "Blocking...";
         try {
-          await deleteDoc(doc(db, ADMINS_COLLECTION, admin.id));
-          confirmingDeleteId = null;
-          deletingId = null;
-          if (lastCheckedUsernameLower === admin.id) {
-            lastCheckedUsernameLower = '';
-            isUsernameTaken = false;
-            syncSubmitButton();
-          }
-          directoryNotice.textContent = `Account "${admin.username}" deleted successfully.`;
-          directoryNotice.classList.remove('hidden');
-          renderAdmins(currentAdmins);
+          await updateDoc(doc(db, "admins", target.id), { isBlocked: !target.isBlocked });
+          closeBlockModal();
         } catch (err) {
-          deletingId = null;
-          confirmingDeleteId = null;
-          directoryDeleteError.textContent = err instanceof Error ? err.message : 'Unable to delete account.';
-          directoryDeleteError.classList.remove('hidden');
-          renderAdmins(currentAdmins);
+          showBanner("error", err.message || "Unable to update account status.");
+        } finally {
+          blockConfirmBtn.disabled = false;
         }
+      });
+
+      // Delete Modal
+      function openDeleteModal(admin) {
+        pendingDeleteAdmin = admin;
+        deleteModalName.textContent = admin.name;
+        deleteModalMeta.textContent = `${admin.userId} · @${admin.username}`;
+        deleteModal.classList.remove("hidden");
       }
 
-      function renderAdmins(admins) {
-        currentAdmins = admins;
-        directoryLoading.classList.add('hidden');
-        directoryError.classList.add('hidden');
-
-        tabAccountsCount.textContent = String(admins.length);
-        directoryCount.textContent =
-          admins.length === 1 ? '1 registered account' : `${admins.length} registered accounts`;
-
-        if (admins.length === 0) {
-          directoryEmpty.classList.remove('hidden');
-          directoryTableWrap.classList.add('hidden');
-          return;
-        }
-
-        directoryEmpty.classList.add('hidden');
-        directoryTableWrap.classList.remove('hidden');
-        adminsTbody.replaceChildren();
-
-        for (const admin of admins) {
-          const tr = document.createElement('tr');
-          tr.className =
-            recentlyCreatedId === admin.id
-              ? 'transition-colors hover:bg-slate-50/80 bg-emerald-50/40'
-              : 'transition-colors hover:bg-slate-50/80';
-
-          const tdName = document.createElement('td');
-          tdName.className = 'py-3.5 pl-5 pr-4 sm:pl-6 font-medium text-slate-900';
-          tdName.textContent = admin.name;
-
-          const tdUsername = document.createElement('td');
-          tdUsername.className = 'py-3.5 px-4 font-mono text-[13px] text-slate-600';
-          tdUsername.textContent = admin.username;
-
-          const tdRole = document.createElement('td');
-          tdRole.className = 'py-3.5 px-4 font-mono text-xs font-medium text-slate-700';
-          tdRole.textContent = admin.role;
-
-          const tdAction = document.createElement('td');
-          tdAction.className = 'py-3.5 pl-4 pr-5 sm:pr-6 text-right whitespace-nowrap';
-
-          const isConfirming = confirmingDeleteId === admin.id;
-          const isDeleting = deletingId === admin.id;
-
-          if (isConfirming) {
-            const actionWrap = document.createElement('div');
-            actionWrap.className = 'inline-flex items-center justify-end gap-2';
-
-            const confirmBtn = document.createElement('button');
-            confirmBtn.type = 'button';
-            confirmBtn.disabled = isDeleting;
-            confirmBtn.setAttribute('aria-label', `Confirm delete ${admin.username}`);
-            confirmBtn.className =
-              'inline-flex items-center justify-center rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer';
-            confirmBtn.textContent = isDeleting ? 'Deleting...' : 'Confirm Delete';
-            confirmBtn.addEventListener('click', () => {
-              void handleDeleteAdmin(admin);
-            });
-
-            const cancelBtn = document.createElement('button');
-            cancelBtn.type = 'button';
-            cancelBtn.disabled = isDeleting;
-            cancelBtn.setAttribute('aria-label', `Cancel delete ${admin.username}`);
-            cancelBtn.className =
-              'inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer';
-            cancelBtn.textContent = 'Cancel';
-            cancelBtn.addEventListener('click', () => {
-              confirmingDeleteId = null;
-              renderAdmins(currentAdmins);
-            });
-
-            actionWrap.append(confirmBtn, cancelBtn);
-            tdAction.appendChild(actionWrap);
-          } else {
-            const deleteBtn = document.createElement('button');
-            deleteBtn.type = 'button';
-            deleteBtn.disabled = Boolean(deletingId);
-            deleteBtn.setAttribute('aria-label', `Delete account ${admin.username}`);
-            deleteBtn.className =
-              'inline-flex items-center justify-center rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 hover:border-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer';
-            deleteBtn.textContent = 'Delete Account';
-            deleteBtn.addEventListener('click', () => {
-              clearDirectoryNotices();
-              confirmingDeleteId = admin.id;
-              renderAdmins(currentAdmins);
-            });
-            tdAction.appendChild(deleteBtn);
-          }
-
-          tr.append(tdName, tdUsername, tdRole, tdAction);
-          adminsTbody.appendChild(tr);
-        }
+      function closeDeleteModal() {
+        pendingDeleteAdmin = null;
+        deleteModal.classList.add("hidden");
       }
 
-      function connectAdminsListener() {
-        if (unsubscribeAdmins) {
-          unsubscribeAdmins();
-          unsubscribeAdmins = null;
+      deleteCancelBtn.addEventListener("click", closeDeleteModal);
+      deleteCloseX.addEventListener("click", closeDeleteModal);
+      deleteModal.addEventListener("click", (e) => {
+        if (e.target === deleteModal) closeDeleteModal();
+      });
+
+      deleteConfirmBtn.addEventListener("click", async () => {
+        if (!pendingDeleteAdmin) return;
+        const target = pendingDeleteAdmin;
+        deleteConfirmBtn.disabled = true;
+        deleteConfirmBtn.textContent = "Deleting...";
+        try {
+          await deleteDoc(doc(db, "admins", target.id));
+          closeDeleteModal();
+        } catch (err) {
+          showBanner("error", err.message || "Unable to delete admin account.");
+        } finally {
+          deleteConfirmBtn.disabled = false;
+          deleteConfirmBtn.textContent = "Yes, Delete";
         }
+      });
 
-        directoryLoading.classList.remove('hidden');
-        directoryError.classList.add('hidden');
-        directoryEmpty.classList.add('hidden');
-        directoryTableWrap.classList.add('hidden');
-
-        const adminsQuery = query(
-          collection(db, ADMINS_COLLECTION),
-          where('role', '==', FIXED_ADMIN_ROLE),
-        );
-
-        unsubscribeAdmins = onSnapshot(
-          adminsQuery,
-          (snapshot) => {
-            const records = snapshot.docs
-              .map((docSnap) => {
-                const data = docSnap.data();
-                const createdAtMs =
-                  data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now();
-                return {
-                  id: docSnap.id,
-                  name: typeof data.name === 'string' ? data.name : '',
-                  username: typeof data.username === 'string' ? data.username : docSnap.id,
-                  role: FIXED_ADMIN_ROLE,
-                  createdAtMs,
-                };
-              })
-              .sort((a, b) => b.createdAtMs - a.createdAtMs || a.username.localeCompare(b.username));
-
-            renderAdmins(records);
-          },
-          (err) => {
-            directoryLoading.classList.add('hidden');
-            directoryEmpty.classList.add('hidden');
-            directoryTableWrap.classList.add('hidden');
-            directoryErrorDetail.textContent = err instanceof Error ? err.message : 'Could not load accounts.';
-            directoryError.classList.remove('hidden');
-          },
-        );
-      }
-
-      directoryRetryBtn.addEventListener('click', connectAdminsListener);
-      connectAdminsListener();
+      // Escape key closes open popups
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeBlockModal();
+          closeDeleteModal();
+        }
+      });
     </script>
   </body>
 </html>
